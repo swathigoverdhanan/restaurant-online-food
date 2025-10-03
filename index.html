@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Restaurant Online Order Form</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    h2 { text-align: center; }
+    .menu, .cart, .summary {
+      margin-bottom: 20px;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .menu-item input[type="number"] {
+      width: 50px;
+    }
+    .cart {
+      background: #f9f9f9;
+      padding: 10px;
+      border-radius: 6px;
+    }
+    .summary {
+      font-weight: bold;
+      background: #eaf7ea;
+      padding: 10px;
+      border-radius: 6px;
+    }
+    .hidden { display: none; }
+    label { display: block; margin-top: 10px; }
+    button {
+      background: #007bff;
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🍔 Restaurant Online Order Form</h2>
+
+    <!-- Menu -->
+    <div class="menu" id="menu"></div>
+
+    <!-- Cart Summary -->
+    <div class="cart" id="cartSummary">Your cart is empty.</div>
+
+    <!-- User Form -->
+    <form id="orderForm">
+      <label>Name: <input type="text" id="name" required></label>
+      <label>Address: <input type="text" id="address" required></label>
+
+      <!-- Delivery Option -->
+      <label><input type="radio" name="delivery" value="Home Delivery" required> Home Delivery</label>
+      <label><input type="radio" name="delivery" value="Pickup"> Pickup</label>
+
+      <!-- Payment Mode -->
+      <label>Payment Mode:
+        <select id="payment" required>
+          <option value="">Select</option>
+          <option value="Card">Card</option>
+          <option value="UPI">UPI</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </label>
+
+      <!-- Conditional Payment Fields -->
+      <div id="cardDetails" class="hidden">
+        <label>Card Number: <input type="text" id="cardNumber"></label>
+      </div>
+      <div id="upiDetails" class="hidden">
+        <label>UPI ID: <input type="text" id="upiId"></label>
+      </div>
+
+      <button type="submit">Submit Order</button>
+    </form>
+
+    <!-- Final Summary -->
+    <div class="summary" id="finalSummary"></div>
+  </div>
+
+  <script>
+    const menuItems = [
+      { name: "Pizza", price: 250 },
+      { name: "Burger", price: 120 },
+      { name: "Pasta", price: 180 },
+      { name: "Fries", price: 80 },
+      { name: "Coke", price: 50 }
+    ];
+
+    const menuDiv = document.getElementById("menu");
+    const cartSummary = document.getElementById("cartSummary");
+    const orderForm = document.getElementById("orderForm");
+    const paymentSelect = document.getElementById("payment");
+    const cardDetails = document.getElementById("cardDetails");
+    const upiDetails = document.getElementById("upiDetails");
+    const finalSummary = document.getElementById("finalSummary");
+
+    let cart = {};
+
+    // Dynamically generate menu
+    function renderMenu() {
+      menuItems.forEach((item, index) => {
+        const div = document.createElement("div");
+        div.className = "menu-item";
+        div.innerHTML = `
+          <input type="checkbox" data-index="${index}" class="menu-check">
+          <span>${item.name} - ₹${item.price}</span>
+          <input type="number" data-index="${index}" class="menu-qty" value="1" min="1" disabled>
+        `;
+        menuDiv.appendChild(div);
+      });
+    }
+
+    // Update cart summary
+    function updateCartSummary() {
+      let total = 0;
+      let details = "";
+      Object.keys(cart).forEach(index => {
+        const { name, price } = menuItems[index];
+        const qty = cart[index];
+        total += price * qty;
+        details += `${name} x ${qty} = ₹${price * qty}<br>`;
+      });
+      cartSummary.innerHTML = details ? details + `<hr>Total: ₹${total}` : "Your cart is empty.";
+    }
+
+    // Event Delegation for menu
+    menuDiv.addEventListener("change", (e) => {
+      const index = e.target.dataset.index;
+      if (e.target.classList.contains("menu-check")) {
+        const qtyInput = menuDiv.querySelector(`.menu-qty[data-index="${index}"]`);
+        qtyInput.disabled = !e.target.checked;
+        if (e.target.checked) {
+          cart[index] = parseInt(qtyInput.value);
+        } else {
+          delete cart[index];
+        }
+      }
+      if (e.target.classList.contains("menu-qty")) {
+        if (cart[index]) {
+          cart[index] = parseInt(e.target.value);
+        }
+      }
+      updateCartSummary();
+    });
+
+    // Show conditional payment fields
+    paymentSelect.addEventListener("change", () => {
+      cardDetails.classList.add("hidden");
+      upiDetails.classList.add("hidden");
+      if (paymentSelect.value === "Card") cardDetails.classList.remove("hidden");
+      if (paymentSelect.value === "UPI") upiDetails.classList.remove("hidden");
+    });
+
+    // Handle form submission
+    orderForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      if (Object.keys(cart).length === 0) {
+        alert("Please select at least one menu item.");
+        return;
+      }
+
+      const name = document.getElementById("name").value.trim();
+      const address = document.getElementById("address").value.trim();
+      const delivery = document.querySelector('input[name="delivery"]:checked').value;
+      const payment = paymentSelect.value;
+
+      let orderSummary = `<h3>Order Summary</h3>`;
+      updateCartSummary();
+      orderSummary += cartSummary.innerHTML;
+      orderSummary += `<p><b>Name:</b> ${name}</p>
+                       <p><b>Address:</b> ${address}</p>
+                       <p><b>Delivery:</b> ${delivery}</p>
+                       <p><b>Payment:</b> ${payment}</p>`;
+
+      if (payment === "Card") {
+        orderSummary += `<p><b>Card Number:</b> ${document.getElementById("cardNumber").value}</p>`;
+      }
+      if (payment === "UPI") {
+        orderSummary += `<p><b>UPI ID:</b> ${document.getElementById("upiId").value}</p>`;
+      }
+
+      finalSummary.innerHTML = orderSummary;
+
+      // Store last order in sessionStorage
+      sessionStorage.setItem("lastOrder", orderSummary);
+    });
+
+    // Load last order if exists
+    window.onload = () => {
+      renderMenu();
+      const lastOrder = sessionStorage.getItem("lastOrder");
+      if (lastOrder) {
+        finalSummary.innerHTML = `<h3>Last Order</h3>${lastOrder}`;
+      }
+    };
+  </script>
+</body>
+</html>
